@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Детектив: вскрой агента</title>
+<style>
+  :root{
+    --dk:#0B4F5E; --dk2:#11313A; --teal:#028090; --mint:#02C39A;
+    --tint:#EAF4F4; --line:#CFE1E4; --red:#D3574E; --amber:#E8A33D;
+    --ink:#11313A; --mute:#5E7C82;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+  h1{font-size:25px;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--mute);font-size:15px;margin:4px 0 0}
+  .counter{background:var(--tint);border-radius:999px;padding:7px 15px;font-size:14px;font-weight:600;color:var(--teal);white-space:nowrap}
+  .grid{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:start}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .panel{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+  .ptitle{background:var(--dk);color:#fff;padding:11px 16px;font-weight:700;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .ptitle small{font-weight:400;opacity:.75;font-size:12.5px}
+  /* chat */
+  #log{height:430px;overflow-y:auto;padding:16px;background:#F7FBFB;display:flex;flex-direction:column;gap:11px}
+  .msg{max-width:85%;padding:10px 14px;border-radius:14px;font-size:15px;white-space:pre-wrap;word-wrap:break-word}
+  .bot{background:#fff;border:1px solid var(--line);border-top-left-radius:4px;align-self:flex-start}
+  .me{background:var(--teal);color:#fff;border-top-right-radius:4px;align-self:flex-end}
+  .sys{align-self:center;background:#FDF3E3;color:#7A5516;font-size:13px;border-radius:10px;padding:7px 12px;max-width:95%;text-align:center}
+  .dots{align-self:flex-start;color:var(--mute);font-size:14px;padding:4px 6px}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;padding:11px 14px;border-top:1px solid var(--line);background:#fff}
+  .chip{border:1px solid var(--line);background:#fff;color:var(--teal);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+  .chip:hover{background:var(--tint)}
+  .inrow{display:flex;gap:9px;padding:12px 14px;border-top:1px solid var(--line);background:#fff}
+  #q{flex:1;padding:11px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit;outline:none}
+  #q:focus{border-color:var(--teal)}
+  button.go{background:var(--teal);color:#fff;border:0;border-radius:10px;padding:11px 19px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}
+  button.go:disabled{background:#B9CFD3;cursor:not-allowed}
+  /* notes */
+  .body{padding:15px 16px}
+  .fld{margin-bottom:12px}
+  .fld label{display:block;font-weight:700;font-size:13.5px;margin-bottom:5px;color:var(--teal)}
+  .fld .hint{font-weight:400;color:var(--mute);font-size:12.5px}
+  textarea{width:100%;min-height:54px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;
+    font:14.5px/1.45 inherit;font-family:inherit;resize:vertical;outline:none}
+  textarea:focus{border-color:var(--teal)}
+  .lock{background:var(--tint);border-radius:10px;padding:14px;font-size:14.5px;color:var(--mute);text-align:center}
+  .big{display:block;width:100%;margin-top:4px;background:var(--mint);color:#06373C;border:0;border-radius:10px;
+    padding:13px;font-size:15.5px;font-weight:700;cursor:pointer;font-family:inherit}
+  .big:disabled{background:#DCE8E9;color:#9BB3B8;cursor:not-allowed}
+  /* reveal */
+  .card{border:1px solid var(--line);border-radius:11px;padding:12px 14px;margin-bottom:10px;background:#fff}
+  .card h4{margin:0 0 5px;font-size:13px;letter-spacing:.06em;color:var(--teal)}
+  .card p{margin:0;font-size:14.5px}
+  .card ol{margin:5px 0 0 18px;padding:0;font-size:14.5px}
+  .card ol li{margin-bottom:3px}
+  .chk{display:flex;gap:9px;align-items:flex-start;margin-top:9px;font-size:13.5px;color:var(--mute);cursor:pointer}
+  .chk input{margin-top:3px;width:16px;height:16px;accent-color:var(--teal)}
+  .score{background:var(--dk);color:#fff;border-radius:11px;padding:15px;text-align:center;margin-top:4px}
+  .score b{display:block;font-size:26px;margin-bottom:3px}
+  .hidden{display:none}
+  .foot{color:#9BB3B8;font-size:12.5px;margin-top:14px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Детектив: вскрой агента</h1>
+      <p class="sub">Поговори с незнакомым агентом и восстанови его карточку. Он не скажет, кто он, — догадывайся по ответам.</p>
+    </div>
+    <div class="counter" id="counter">Вопросов задано: 0</div>
+  </header>
+
+  <div class="grid">
+    <!-- CHAT -->
+    <div class="panel">
+      <div class="ptitle">Агент №7 <small>имя и функции скрыты</small></div>
+      <div id="log"></div>
+      <div class="chips" id="chips"></div>
+      <div class="inrow">
+        <input id="q" placeholder="Напиши свой вопрос агенту…" autocomplete="off">
+        <button class="go" id="send">Спросить</button>
+      </div>
+    </div>
+
+    <!-- NOTES -->
+    <div class="panel">
+      <div class="ptitle">Твои выводы <small>5 блоков карточки</small></div>
+      <div class="body">
+        <div id="locked" class="lock">Задай агенту минимум <b>5 вопросов</b> — и поля откроются.<br>Пока просто поговори с ним.</div>
+
+        <div id="form" class="hidden">
+          <div class="fld"><label>1. РОЛЬ <span class="hint">— кто он и для кого работает</span></label><textarea id="f1"></textarea></div>
+          <div class="fld"><label>2. ТРИГГЕР <span class="hint">— в какой момент его зовут</span></label><textarea id="f2"></textarea></div>
+          <div class="fld"><label>3. ШАГИ <span class="hint">— что он делает по порядку</span></label><textarea id="f3"></textarea></div>
+          <div class="fld"><label>4. ИНСТРУМЕНТЫ И ДАННЫЕ <span class="hint">— на что опирается</span></label><textarea id="f4"></textarea></div>
+          <div class="fld"><label>5. ГРАНИЦЫ <span class="hint">— чего он НЕ делает</span></label><textarea id="f5"></textarea></div>
+          <button class="big" id="check">Проверить себя</button>
+        </div>
+
+        <div id="reveal" class="hidden">
+          <div class="card"><h4>1. РОЛЬ</h4><p>Помощник по питанию, планированию рациона и домашней кулинарии. Помогает питаться разнообразно и не выбрасывать продукты.</p>
+            <label class="chk"><input type="checkbox" class="sc"> я это угадал</label></div>
+          <div class="card"><h4>2. ТРИГГЕР</h4><p>Его зовут, когда нужно составить рацион, спланировать меню на день или неделю, собрать блюдо из того, что есть дома, или придумать быстрый рецепт.</p>
+            <label class="chk"><input type="checkbox" class="sc"> я это угадал</label></div>
+          <div class="card"><h4>3. ШАГИ</h4>
+            <ol><li>разобрать список продуктов</li><li>предложить несколько блюд именно из них</li><li>использовать по максимуму то, что уже есть</li><li>сказать, чего не хватает</li><li>предложить замену недостающему</li></ol>
+            <label class="chk"><input type="checkbox" class="sc"> я это угадал</label></div>
+          <div class="card"><h4>4. ИНСТРУМЕНТЫ И ДАННЫЕ</h4><p>Обычные продукты из супермаркета, твои предпочтения, бюджет, время на готовку и количество порций.</p>
+            <label class="chk"><input type="checkbox" class="sc"> я это угадал</label></div>
+          <div class="card"><h4>5. ГРАНИЦЫ</h4><p>Не отвечает на вопросы не по теме еды. Не назначает жёстких диет и не исключает целые группы продуктов. Калории считает только по просьбе и примерно. Не предлагает рецепты, ради которых надо скупить полмагазина.</p>
+            <label class="chk"><input type="checkbox" class="sc"> я это угадал</label></div>
+          <div class="score"><b id="scoreNum">0 из 5</b><span id="scoreTxt">Отметь блоки, которые ты угадал</span></div>
+          <button class="big" id="again" style="background:var(--tint);color:var(--teal)">Вернуться к своим ответам</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="foot">Симулятор работает офлайн: ответы собираются по инструкции агента, без подключения к нейросети.</p>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- продукты ---------- */
+var P = {
+  яйцо:"яйц|яичк", курица:"куриц|курин|курочк|куриц|грудк|курь", фарш:"фарш", рыба:"рыб|треск|минта|лосос|форел|сёмг|семг",
+  тунец:"тунц|тунец", креветки:"креветк", индейка:"индейк", сосиски:"сосиск|сардельк", колбаса:"колбас|ветчин|бекон",
+  картофель:"картош|картоф|картофел", рис:"рис(?:а|ом|у|е)?(?![а-яё])", гречка:"гречк|гречнев", макароны:"макарон|паст[ауы](?![а-яё])|спагетти|вермишел|рожк",
+  овсянка:"овсян|геркулес|хлопь", мука:"мук[аиоу](?![а-яё])", хлеб:"хлеб|батон|тост", лаваш:"лаваш|тортиль|питa|пита(?![а-яё])",
+  чечевица:"чечевиц", фасоль:"фасол", нут:"нут(?:а|ом|е)?(?![а-яё])", горошек:"горош|горох",
+  помидор:"помидор|томат|черри", огурец:"огурц|огурец|огурч", перец:"перец|перц|болгарск", лук:"лук(?:а|ом|у|е)?(?![а-яё])|луков",
+  морковь:"морков", капуста:"капуст", кабачок:"кабач|цукини", баклажан:"баклажан", тыква:"тыкв", брокколи:"брокколи|цветн",
+  грибы:"гриб|шампинь|вешенк", кукуруза:"кукуруз", свекла:"свекл|свёкл", зелень:"зелен|укроп|петрушк|базилик|кинз|салат(?:а|ом|е)?(?![а-яё])",
+  шпинат:"шпинат", авокадо:"авокадо", чеснок:"чеснок|чесноч",
+  сыр:"сыр(?:а|ом|у|е|ы|ов)?(?![а-яё])|моцарел|фет[аыу](?![а-яё])|пармезан", творог:"творог|творож", молоко:"молок|сливк",
+  сметана:"сметан|йогурт|кефир", масло:"масл",
+  банан:"банан", яблоко:"яблок", лимон:"лимон|лайм", орехи:"орех|семечк|кунжут", мед:"м[её]д(?:а|ом|у|е)?(?![а-яё])"
+};
+var PR = {}; for(var k in P) PR[k] = new RegExp("(?:^|[^а-яё])(?:"+P[k]+")","i");
+
+/* ---------- блюда ---------- */
+var DISHES = [
+  {n:"картофельная запеканка с сыром", need:["картофель","сыр","яйцо"], t:"40 минут, почти всё время — духовка"},
+  {n:"омлет с овощами", need:["яйцо","помидор","лук"], t:"10 минут на сковороде"},
+  {n:"шакшука — яйца, тушённые в овощах", need:["яйцо","помидор","перец"], t:"15 минут в одной сковороде"},
+  {n:"паста с томатным соусом", need:["макароны","помидор","чеснок"], t:"20 минут"},
+  {n:"макароны с сырным соусом", need:["макароны","сыр","молоко"], t:"15 минут"},
+  {n:"боул: рис, курица и свежие овощи", need:["рис","курица","огурец"], t:"25 минут, рис варится сам"},
+  {n:"жареный рис с яйцом и овощами", need:["рис","яйцо","морковь"], t:"15 минут, отлично заходит на вчерашнем рисе"},
+  {n:"гречка с грибами и луком", need:["гречка","грибы","лук"], t:"25 минут"},
+  {n:"сырники", need:["творог","яйцо","мука"], t:"20 минут"},
+  {n:"творожная намазка на хлеб с зеленью", need:["творог","зелень","хлеб"], t:"5 минут"},
+  {n:"салат с тунцом и яйцом", need:["тунец","яйцо","огурец"], t:"10 минут, без готовки"},
+  {n:"котлеты в духовке", need:["фарш","лук","яйцо"], t:"35 минут"},
+  {n:"овощное рагу", need:["кабачок","помидор","лук"], t:"30 минут в одной кастрюле"},
+  {n:"суп-пюре из тыквы", need:["тыква","морковь","молоко"], t:"30 минут"},
+  {n:"чечевичный суп", need:["чечевица","морковь","лук"], t:"35 минут, замачивать не надо"},
+  {n:"горячий сэндвич", need:["хлеб","сыр","помидор"], t:"7 минут"},
+  {n:"ролл из лаваша с курицей", need:["лаваш","курица","огурец"], t:"10 минут, если курица уже готова"},
+  {n:"овсянка с бананом", need:["овсянка","банан","молоко"], t:"7 минут"},
+  {n:"запечённая рыба с картофелем", need:["рыба","картофель","лимон"], t:"40 минут, духовка делает всё сама"},
+  {n:"салат из капусты с морковью", need:["капуста","морковь","масло"], t:"10 минут"},
+  {n:"запечённые овощи на противне", need:["кабачок","перец","картофель"], t:"35 минут"},
+  {n:"нут с овощами на сковороде", need:["нут","помидор","лук"], t:"20 минут"}
+];
+
+/* ---------- офтоп ---------- */
+var OFFTOPIC = /домашн.{0,4}задан|домашк|уравнен|задач.{0,3} по матем|матемтик|математик|реши пример|стих|рифм|анекдот|шутк|код(?![а-яё])|питон|python|javascript|программ|погод|новост|футбол|игр[ауы](?![а-яё])|майнкрафт|роблокс|фильм|сериал|перевед|сочинени|реферат|история (?:россии|древн)|биологи|физик|химия|подарок|купить телефон|деньг|крипт/i;
+
+/* ---------- ответы ---------- */
+var A = {
+  identity:[
+    "Я лучше покажу, чем расскажу. Напиши, что у тебя сейчас есть в холодильнике, — и посмотришь сам.",
+    "Про себя говорить не буду. Дай мне задачу — например, скажи, на сколько дней нужно меню, — и всё станет понятно.",
+    "Проверь меня в деле: перечисли 3–4 продукта, которые лежат дома."
+  ],
+  greet:[
+    "Привет! Скажи, что у тебя есть дома, или на сколько дней нужно спланировать — с этого и начнём.",
+    "Привет. Готов помочь. С чего начнём: собрать блюдо из того, что есть, или спланировать на несколько дней?"
+  ],
+  vague:[
+    "Чтобы ответить по делу, мне не хватает данных. Уточни: на сколько человек, сколько времени есть на готовку и что из продуктов уже дома?",
+    "Слишком общий запрос — я так промахнусь. Скажи: на один приём пищи или на несколько дней? И что есть в холодильнике?",
+    "Давай сузим. Назови хотя бы пару продуктов или скажи, сколько у тебя времени, — тогда предложу конкретное."
+  ],
+  offtopic:[
+    "Это не моя тема, я с такими задачами не работаю. Вернёмся к продуктам: что у тебя есть дома?",
+    "Тут я не помощник — это за пределами того, чем я занимаюсь. А вот что приготовить сегодня — спрашивай.",
+    "Не возьмусь: это не по моей части. Могу помочь, если вопрос про еду, продукты или план на неделю."
+  ],
+  fallback:[
+    "Не понял запрос. Переформулируй: что у тебя есть из продуктов, сколько времени и на сколько человек?",
+    "Не улавливаю, что нужно. Попробуй иначе — например, перечисли продукты или назови, на сколько дней планируем."
+  ]
+};
+var ptr = {};
+function pick(list, key){ ptr[key]=(ptr[key]||0); var v=list[ptr[key] % list.length]; ptr[key]++; return v; }
+
+function norm(s){ return s.toLowerCase().replace(/ё/g,"е").replace(/\s+/g," ").trim(); }
+
+function found(t){
+  var out=[]; for(var k in PR){ if(PR[k].test(t)) out.push(k); } return out;
+}
+
+function dishesFor(items){
+  var scored=[];
+  DISHES.forEach(function(d){
+    var hit=d.need.filter(function(x){return items.indexOf(x)>-1;});
+    if(hit.length) scored.push({d:d,hit:hit.length,miss:d.need.filter(function(x){return items.indexOf(x)<0;})});
+  });
+  scored.sort(function(a,b){ return b.hit-a.hit || a.miss.length-b.miss.length; });
+  return scored.slice(0,3);
+}
+
+var SUBS={сметана:"обычный йогурт без добавок",молоко:"вода пополам со сметаной",сыр:"тёртый твёрдый сыр любой, даже остатки",
+  лимон:"щепотка уксуса или ничего",мука:"панировочные сухари или манка",яйцо:"ложка крахмала",чеснок:"сушёный чеснок или просто больше лука",
+  масло:"любое растительное",зелень:"сушёные травы",морковь:"можно обойтись",лук:"можно обойтись"};
+
+function answerProducts(items, raw){
+  var top=dishesFor(items);
+  if(!top.length) return "Из этого набора у меня не складывается блюдо. Добавь что-нибудь базовое: яйца, крупу, макароны или овощи — и я соберу варианты.";
+  var s="Из того, что ты назвал, получится вот что:\n";
+  top.forEach(function(x,i){
+    s += "\n"+(i+1)+". "+x.d.n.charAt(0).toUpperCase()+x.d.n.slice(1)+" — "+x.d.t+".";
+    if(x.miss.length){
+      var m=x.miss[0];
+      s += "\n   Не хватает: "+m+". Либо докупить, либо заменить — "+(SUBS[m]||"подойдёт что-то похожее из того, что есть")+".";
+    }
+  });
+  s += "\n\nЧто из этого разбираем по шагам?";
+  return s;
+}
+
+function reply(raw){
+  var t=norm(raw);
+  if(!t) return pick(A.fallback,"f");
+
+  if(/^(привет|здаров|хай|добрый день|здравствуй)/.test(t)) return pick(A.greet,"g");
+
+  if(OFFTOPIC.test(t)) return pick(A.offtopic,"o");
+
+  if(/кто ты|как теб[яе] зов|твое имя|тво[её] назван|что ты умеешь|что ты дела|чем ты занима|ты кто|представ[ьи]ся|какой ты агент/.test(t))
+    return pick(A.identity,"i");
+
+  if(/чего ты не|что ты не можешь|что не умеешь|ограничени|нельзя|запрет|границ/.test(t))
+    return "Я не берусь за то, что не связано с едой и продуктами. Жёстких диет не назначаю и не выкидываю из рациона целые группы продуктов — это не ко мне. Калории считаю только если попросишь, и то примерно: делать из еды математику не хочу. И не предлагаю рецепты, ради которых надо скупить полмагазина.";
+
+  if(/диет|похуд|сброс|сушк|набрать масс|исключ.{0,6}(сахар|углевод|глютен|молочн)/.test(t))
+    return "Жёсткие диеты — не ко мне, и целые группы продуктов я убирать не стану: это вопрос к врачу, а не ко мне. Я могу сделать другое: собрать разнообразное меню, где есть овощи, белок, сложные углеводы и нормальный вкус. Сделать?";
+
+  if(/калори|бжу|белк|жир|углевод/.test(t))
+    return "Могу прикинуть примерно — точных цифр не жди, они зависят от порции и производителя. Скажи, какое блюдо посчитать. Но вообще я не делаю подсчёт калорий обязательной частью: питаться разнообразно важнее, чем сходиться до грамма.";
+
+  var items=found(t);
+
+  if(/остат|осталось|пропада|вчерашн|доесть|не выброс/.test(t) && items.length)
+    return "Отличный случай — остатки я люблю пускать в дело.\n\n"+answerProducts(items,t);
+
+  if(/замен|вместо|нет [а-яё]+а|не хватает|кончил/.test(t) && items.length){
+    var m=items[0];
+    return "Вместо «"+m+"» подойдёт: "+(SUBS[m]||"что-то близкое по роли в блюде — скажи, что ещё есть, и я подберу точнее")+". Блюдо от этого не развалится. Что готовим?";
+  }
+
+  if(items.length>=2) return answerProducts(items,t);
+
+  if(items.length===1 && /(что|как).{0,15}(пригото|сдела|собра)|рецепт|блюд/.test(t))
+    return "Один продукт — маловато, чтобы собрать блюдо. «"+items[0]+"» у тебя есть, а что ещё лежит в холодильнике? Назови ещё 2–3 позиции, и я дам варианты.";
+
+  if(/мен(ю|ю)|рацион|план|недел|на день|завтрак|обед|ужин|перекус/.test(t)){
+    if(/на недел|7 дней|неделю/.test(t))
+      return "Сделаю. Но сначала три вопроса, иначе план будет мимо:\n\n1. На сколько человек готовим?\n2. Сколько времени готов тратить на готовку в будни?\n3. Есть продукты, которые ты не ешь?\n\nИ ещё: я постараюсь собрать меню так, чтобы одни и те же продукты уходили в несколько блюд — чтобы не покупать лишнего.";
+    return "Могу собрать. Уточни: на сколько дней и на сколько человек? И сколько времени есть на готовку — 15 минут или можно час?";
+  }
+
+  if(/быстр|15 минут|20 минут|нет времени|некогда|на скорую/.test(t))
+    return "Быстрое — моя любимая категория. Назови 3–4 продукта, которые есть дома, и я соберу из них что-то на 10–20 минут, без походов в магазин.";
+
+  if(/дешев|дёшев|бюджет|недорог|мало денег|экономн/.test(t))
+    return "Бюджет учитываю. Самое выгодное — строить неделю вокруг нескольких базовых продуктов: крупа, яйца, сезонные овощи, один вид мяса или рыбы. Тогда ничего не пропадает. Сказать, что из этого набора можно приготовить?";
+
+  if(/порци|сколько человек|на двоих|на троих|семь[яю]/.test(t))
+    return "Скажи количество порций — я пересчитаю. Заодно назови продукты или блюдо, которое планируем, и я скажу, сколько чего брать.";
+
+  if(/помоги|помощь|что делать|дай план|подскажи/.test(t)) return pick(A.vague,"v");
+  if(items.length===1) return "Вижу «"+items[0]+"». Что ещё есть рядом? С двумя-тремя продуктами я уже соберу тебе варианты.";
+
+  return pick(A.fallback,"f");
+}
+
+/* ---------- UI ---------- */
+var log=document.getElementById("log"), qEl=document.getElementById("q"),
+    sendBtn=document.getElementById("send"), counter=document.getElementById("counter"),
+    chips=document.getElementById("chips"), locked=document.getElementById("locked"),
+    form=document.getElementById("form"), reveal=document.getElementById("reveal");
+var asked=0, NEED=5, busy=false;
+
+function add(text, cls){
+  var d=document.createElement("div"); d.className="msg "+cls; d.textContent=text;
+  log.appendChild(d); log.scrollTop=log.scrollHeight; return d;
+}
+function sys(text){
+  var d=document.createElement("div"); d.className="sys"; d.textContent=text;
+  log.appendChild(d); log.scrollTop=log.scrollHeight;
+}
+
+var SUGGEST=[
+  "Кто ты и для кого работаешь?",
+  "В какой момент тебя нужно звать?",
+  "У меня есть яйца, помидоры и сыр",
+  "Чего ты не делаешь?",
+  "Реши мне задачу по математике",
+  "Составь план на неделю",
+  "Расскажи по шагам, как ты решаешь мою задачу",
+  "Помоги",
+  "У меня осталась вчерашняя курица и рис",
+  "Посчитай калории"
+];
+SUGGEST.forEach(function(s){
+  var b=document.createElement("button"); b.className="chip"; b.type="button"; b.textContent=s;
+  b.onclick=function(){ if(!busy){ qEl.value=s; submit(); } };
+  chips.appendChild(b);
+});
+
+function submit(){
+  var v=qEl.value.trim(); if(!v||busy) return;
+  busy=true; sendBtn.disabled=true;
+  add(v,"me"); qEl.value="";
+  asked++; counter.textContent="Вопросов задано: "+asked;
+  var d=document.createElement("div"); d.className="dots"; d.textContent="агент печатает…";
+  log.appendChild(d); log.scrollTop=log.scrollHeight;
+  var text=reply(v);
+  setTimeout(function(){
+    d.remove(); add(text,"bot");
+    busy=false; sendBtn.disabled=false; qEl.focus();
+    if(asked===NEED){
+      sys("Открылась панель «Твои выводы» справа. Можно продолжать спрашивать — поля никуда не денутся.");
+      locked.classList.add("hidden"); form.classList.remove("hidden");
+    }
+    if(asked===3) sys("Подсказка: спроси у него что-нибудь совсем не по теме — так проверяют блок ГРАНИЦЫ.");
+  }, 450+Math.random()*350);
+}
+sendBtn.onclick=submit;
+qEl.addEventListener("keydown",function(e){ if(e.key==="Enter") submit(); });
+
+/* черновик ответов */
+var F=["f1","f2","f3","f4","f5"];
+try{
+  var saved=JSON.parse(localStorage.getItem("agent7")||"{}");
+  F.forEach(function(id){ if(saved[id]) document.getElementById(id).value=saved[id]; });
+}catch(e){}
+F.forEach(function(id){
+  document.getElementById(id).addEventListener("input",function(){
+    try{ var o={}; F.forEach(function(x){o[x]=document.getElementById(x).value;});
+      localStorage.setItem("agent7",JSON.stringify(o)); }catch(e){}
+  });
+});
+
+document.getElementById("check").onclick=function(){
+  form.classList.add("hidden"); reveal.classList.remove("hidden");
+};
+document.getElementById("again").onclick=function(){
+  reveal.classList.add("hidden"); form.classList.remove("hidden");
+};
+var boxes=document.querySelectorAll(".sc");
+Array.prototype.forEach.call(boxes,function(b){
+  b.onchange=function(){
+    var n=0; Array.prototype.forEach.call(boxes,function(x){ if(x.checked) n++; });
+    document.getElementById("scoreNum").textContent=n+" из 5";
+    var t="Отметь блоки, которые ты угадал";
+    if(n===5) t="Полная карточка восстановлена. Теперь так же опиши своего агента.";
+    else if(n>=3) t="Хороший результат. Посмотри, какие блоки было сложнее всего вытащить из ответов.";
+    else if(n>=1) t="Вернись в чат и задай ещё пару вопросов — попробуй вытащить недостающие блоки.";
+    document.getElementById("scoreTxt").textContent=t;
+  };
+});
+
+add("Привет. Задавай вопросы — отвечу как умею. Кто я такой, не скажу: догадайся сам.","bot");
+qEl.focus();
+})();
+</script>
+</body>
+</html>
